@@ -73,7 +73,10 @@ incubating.
 GitHub-hosted `ubuntu-24.04` only, actions pinned to full commit SHAs, `permissions: contents: read`.
 Lanes: `triple` (the cartridge triple and no stray licence files), `manifests` (`pliego-spec check
 cartridge` at `env.SPEC_PIN`), `render` (every cartridge through `pliego-kernel` at
-`env.PLIEGO_PIN`), `quality-gates` (byte gate, file-size gate 600/800). A lane whose pin is not set
+`env.PLIEGO_PIN`), `sandbox` (every mode through the platform's sandboxed cartridge runner at
+`env.PLIEGO_PIN`, `.github/scripts/sandbox_modes.py`: a cartridge may not call a kernel function
+that touches files, such as `pliego.stock.load_card`; read a stock with `pliego.stock.snapshot` or
+`pliego.stock.fabrication`), `quality-gates` (byte gate, file-size gate 600/800). A lane whose pin is not set
 prints `skip: <PIN> not set` — a printed skip, never a silent pass. Every lane prints how many
 cartridges it read.
 

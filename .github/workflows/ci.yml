@@ -30,12 +30,13 @@ env:
   # The commons nightly reads this single SPEC_PIN line.
   SPEC_PIN: "3d7e5ca6e16f62cd55ca50760d870ec8d8178c58"
   # The platform (madfam-org/pliego) at a full commit SHA: pliego-kernel and its cartridge runner
-  # (`python -m pliego.cartridge <dir>`) plus the stock cards in materials/ (which the kernel package does not ship).
-  # The nightly reads this line too, and runs that commit's scripts/qa/sim_corpus.py. This is the merge of
-  # madfam-org/pliego#40 (engine: adaptive stretch guard, easing hand, edge-face contact for slit edges named
-  # `interlock…`, narrow-glue warning; after #37, RFC 0045 phase 2 minimum: laminate stocks, material_ref layers,
-  # hardware_ref checked by name against the vendored yantra4d snapshot the manifests job passes to --resolve).
-  PLIEGO_PIN: "285f7d6f4c57e7d509317f36c1796cd87e4bcf92"
+  # (`python -m pliego.cartridge <dir>`), the stock cards in materials/ (which the kernel package does not ship)
+  # and the sandboxed runner the platform serves cartridges through (apps/api/services/engine, the `sandbox` lane).
+  # The nightly reads this line too, and runs that commit's scripts/qa/sim_corpus.py.
+  # TEMPORARY, DRAFT ONLY: this is the head of madfam-org/pliego#96 (pliego.stock.fabrication, the sandbox-safe
+  # read overlay-card needs), not a commit on pliego main. It moves to #96's merge commit before this pull
+  # request leaves draft. Before it: the merge of madfam-org/pliego#40.
+  PLIEGO_PIN: "5b3a653143b2b3406a73faf79c743f21c8179824"
 
 jobs:
   triple:
@@ -141,6 +142,44 @@ jobs:
           done
           echo "render: cartridges=${#dirs[@]} failed=${failed}"
           [ "$failed" -eq 0 ]
+
+  sandbox:
+    name: Sandbox (every mode through the platform's cartridge runner at PLIEGO_PIN)
+    # The render lane uses the kernel's own runner. The platform serves cartridges through a sandboxed one that
+    # also refuses kernel callables that touch files; a cartridge can pass the first and fail the second, and the
+    # platform then cannot build its image. This lane runs each mode the way the platform does.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Pliego's runner, kernel source and stock cards at PLIEGO_PIN
+        if: env.PLIEGO_PIN != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: madfam-org/pliego
+          ref: ${{ env.PLIEGO_PIN }}
+          path: .pliego
+          sparse-checkout: |
+            apps/api/services/engine
+            apps/api/vendor
+            packages/kernel/src
+            materials
+          persist-credentials: false
+      - name: Run every mode in the sandbox
+        run: |
+          set -euo pipefail
+          if [ -z "${PLIEGO_PIN}" ]; then echo "skip: PLIEGO_PIN not set"; exit 0; fi
+          [[ "${PLIEGO_PIN}" =~ ^[0-9a-f]{40}$ ]] || { echo "sandbox: FAIL PLIEGO_PIN is not a full 40-hex SHA"; exit 1; }
+          echo "sandbox: runner=${PLIEGO_PIN:0:12}"
+          python .github/scripts/sandbox_modes.py \
+            --runner .pliego/apps/api/services/engine/pliego_runner.py \
+            --materials .pliego/materials \
+            --kernel-src .pliego/packages/kernel/src
 
   quality-gates:
     name: Org quality gates (byte and file-size)

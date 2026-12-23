@@ -74,7 +74,7 @@ else:
         boxes.append(box)
 
 # Conservative authored boundary allowance; the native cut analyzer also judges bridges.
-minimum = float(pliego.stock.load_card(stock)["fabrication"]["min_feature_mm"])
+minimum = float(pliego.stock.fabrication(stock)["min_feature_mm"])
 boundary = minimum + (corner_radius if outline == "rounded" else 0)
 rects = []
 for x, y, w, h in boxes:
