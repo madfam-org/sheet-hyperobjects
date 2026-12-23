@@ -32,11 +32,10 @@ env:
   # The platform (madfam-org/pliego) at a full commit SHA: pliego-kernel and its cartridge runner
   # (`python -m pliego.cartridge <dir>`), the stock cards in materials/ (which the kernel package does not ship)
   # and the sandboxed runner the platform serves cartridges through (apps/api/services/engine, the `sandbox` lane).
-  # The nightly reads this line too, and runs that commit's scripts/qa/sim_corpus.py.
-  # TEMPORARY, DRAFT ONLY: this is the head of madfam-org/pliego#96 (pliego.stock.fabrication, the sandbox-safe
-  # read overlay-card needs), not a commit on pliego main. It moves to #96's merge commit before this pull
-  # request leaves draft. Before it: the merge of madfam-org/pliego#40.
-  PLIEGO_PIN: "5b3a653143b2b3406a73faf79c743f21c8179824"
+  # The nightly reads this line too, and runs that commit's scripts/qa/sim_corpus.py. This is the merge of
+  # madfam-org/pliego#96 (pliego.stock.fabrication, the sandbox-safe read of a stock's fabrication limits that
+  # overlay-card uses). Before it: the merge of madfam-org/pliego#40.
+  PLIEGO_PIN: "e1377a4b74aa57a2e84dd8f09b30f78ec508b5f9"
 
 jobs:
   triple:
