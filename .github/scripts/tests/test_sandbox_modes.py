@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -76,6 +77,21 @@ class SandboxModesTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("FAIL loader/overlay: cartridge: 'load_card' touches files", out)
         self.assertIn("sandbox: cartridges=2 modes=2 failed=1", out)
+
+    def test_relative_paths_work_from_the_commons_root(self) -> None:
+        """CI passes paths relative to the checkout, and each mode runs from its own temporary
+        directory, so the lane must resolve them first."""
+        self.cartridge("one", {}, {"main.py": "x = 1\n"})
+        here = Path.cwd()
+        os.chdir(self.root)
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = sandbox.main(["--runner", ".runner.py", "--materials", ".materials"])
+        finally:
+            os.chdir(here)
+        self.assertEqual(code, 0, buf.getvalue())
+        self.assertIn("sandbox: cartridges=1 modes=1 failed=0", buf.getvalue())
 
     def test_zero_cartridges_and_missing_inputs_fail(self) -> None:
         code, out = self.run_lane()

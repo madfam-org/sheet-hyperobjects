@@ -43,16 +43,17 @@ def run_mode(runner: Path, materials: Path, kernel_src: Path | None, slug: str, 
     with tempfile.TemporaryDirectory(prefix="sandbox-") as tmp:
         out = Path(tmp) / "out"
         out.mkdir()
-        cmd = [sys.executable, "-I", "-B", str(runner), str(script.resolve()), str(out),
+        cmd = [sys.executable, "-I", "-B", str(runner.resolve()), str(script.resolve()), str(out),
                "--params", "{}", "--formats", "", "--cartridge", slug, "--mode", mode,
-               "--materials", str(materials.resolve())]
+               "--timeout", str(timeout), "--materials", str(materials.resolve())]
         if kernel_src is not None:
             cmd += ["--kernel-path", str(kernel_src.resolve())]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=tmp,
+            # The runner enforces `timeout` itself as a CPU limit; the wall clock gets a margin.
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 60, cwd=tmp,
                                   env={"PATH": "/usr/bin:/bin", "HOME": tmp})
         except subprocess.TimeoutExpired:
-            return f"timed out after {timeout:.0f} s"
+            return f"timed out after {timeout + 60:.0f} s"
         if proc.returncode == 0:
             return None
         report = out / "report.json"
@@ -71,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--materials", type=Path, required=True, help="Pliego's materials/")
     ap.add_argument("--kernel-src", type=Path, default=None, help="Pliego's packages/kernel/src")
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--timeout", type=float, default=180.0,
+                    help="seconds per mode; 180 is the platform's build-time render limit")
     args = ap.parse_args(argv)
     for label, path in (("runner", args.runner), ("materials", args.materials)):
         if not path.exists():
